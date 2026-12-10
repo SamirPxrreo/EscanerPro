@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 namespace Instalador;
@@ -28,6 +29,11 @@ internal sealed class VentanaInstalador : Form
     private readonly Button btnCarpeta = new() { Text = "Cambiar…", AutoSize = true };
     private readonly CheckBox chkEscritorio = new() { Text = "Crear acceso directo en el escritorio", Checked = true, AutoSize = true };
     private readonly CheckBox chkAbrir = new() { Text = "Abrir EscanerPro al terminar", Checked = true, AutoSize = true };
+#if OFICINA
+    private const string Impresora = "Impresora CoWorking";
+    private const string IpImpresora = "192.168.1.139";
+    private readonly CheckBox chkImpresora = new() { Text = $"Instalar «{Impresora}» ({IpImpresora}) como predeterminada", Checked = true, AutoSize = true };
+#endif
     private readonly Button btnInstalar = new() { Text = "Instalar", Width = 120, Height = 34, BackColor = Azul, ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
     private readonly Button btnCancelar = new() { Text = "Cancelar", Width = 100, Height = 34 };
     private readonly ProgressBar barra = new() { Width = 460, Height = 8, Visible = false };
@@ -38,11 +44,19 @@ internal sealed class VentanaInstalador : Form
     public VentanaInstalador(bool actualizar = false)
     {
         _actualizar = actualizar;
+#if OFICINA
+        Text = $"Instalar {Nombre} {Version} + Impresora CoWorking";
+#else
         Text = $"Instalar {Nombre} {Version}";
+#endif
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
+#if OFICINA
+        ClientSize = new Size(560, 420);
+#else
         ClientSize = new Size(520, 360);
+#endif
         BackColor = Color.White;
         Font = new Font("Segoe UI", 9.5f);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -77,12 +91,21 @@ internal sealed class VentanaInstalador : Form
         fila.Controls.Add(txtCarpeta);
         fila.Controls.Add(btnCarpeta);
         cuerpo.Controls.Add(fila);
+#if OFICINA
+        chkImpresora.Margin = new Padding(0, 0, 0, 8);
+        cuerpo.Controls.Add(chkImpresora);
+#endif
         cuerpo.Controls.Add(chkEscritorio);
         cuerpo.Controls.Add(chkAbrir);
         barra.Margin = new Padding(0, 18, 0, 6);
         cuerpo.Controls.Add(barra);
         cuerpo.Controls.Add(lblEstado);
+#if OFICINA
+        lblEstado.Text = "La impresora pedirá permiso de administrador (aviso de Windows). Si ya estaba instalada, se reutiliza.";
+        lblEstado.MaximumSize = new Size(490, 0);
+#else
         lblEstado.Text = "No necesita permisos de administrador. Tus ajustes y firmas se conservan.";
+#endif
 
         var pie = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 58, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(20, 12, 20, 0), BackColor = Color.FromArgb(241, 245, 249) };
         btnCancelar.Margin = new Padding(8, 0, 0, 0);
@@ -160,9 +183,14 @@ internal sealed class VentanaInstalador : Form
         bool escritorio = chkEscritorio.Checked;
         try
         {
+            string resumenImpresora = "";
+#if OFICINA
+            chkImpresora.Enabled = false;
+            if (chkImpresora.Checked) resumenImpresora = await InstalarImpresora() + "\n";
+#endif
             await Task.Run(() => Copiar(destino, escritorio, progreso));
             _terminado = true;
-            lblEstado.Text = "¡Listo! EscanerPro quedó instalado. Lo encuentras en el menú Inicio" + (escritorio ? " y en el escritorio." : ".");
+            lblEstado.Text = resumenImpresora + "¡Listo! EscanerPro quedó instalado. Lo encuentras en el menú Inicio" + (escritorio ? " y en el escritorio." : ".");
             btnInstalar.Text = "Terminar";
             btnInstalar.Enabled = true;
         }
@@ -255,6 +283,79 @@ internal sealed class VentanaInstalador : Form
         }
         finally { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell); }
     }
+
+#if OFICINA
+    [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool SetDefaultPrinter(string nombre);
+
+    /// <summary>
+    /// Instala la impresora y el driver TWAIN (scripts de impresora.zip, elevados con el aviso de Windows) y la deja
+    /// como predeterminada para el usuario que ejecuta el instalador. Devuelve un resumen de una línea.
+    /// </summary>
+    private async Task<string> InstalarImpresora()
+    {
+        barra.Visible = true;
+        barra.Style = ProgressBarStyle.Marquee;
+        lblEstado.Text = "Instalando la impresora (acepta el aviso de Windows)…";
+        string carpeta = Path.Combine(Path.GetTempPath(), "Impresora_CoWorking_" + Guid.NewGuid().ToString("N")[..8]);
+        string log = Path.Combine(carpeta, "instalacion.log");
+        try
+        {
+            await Task.Run(() =>
+            {
+                using var flujo = Assembly.GetExecutingAssembly().GetManifestResourceStream("impresora.zip")
+                                  ?? throw new InvalidOperationException("Falta el paquete de la impresora.");
+                using var zip = new ZipArchive(flujo, ZipArchiveMode.Read);
+                zip.ExtractToDirectory(carpeta, true);
+            });
+            var psi = new ProcessStartInfo("powershell.exe",
+                $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{Path.Combine(carpeta, "instalar_admin.ps1")}\" -IP {IpImpresora} -PrinterName \"{Impresora}\" -Log \"{log}\"")
+            { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
+            Process p;
+            try { p = Process.Start(psi)!; }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+            {
+                return "⚠ Impresora no instalada: no se aceptó el permiso de administrador.";
+            }
+            using (p)
+            {
+                // Muestra la última línea del registro mientras trabaja.
+                while (!p.HasExited)
+                {
+                    await Task.Delay(400);
+                    try
+                    {
+                        var ultima = File.Exists(log) ? File.ReadLines(log).LastOrDefault(l => l.Trim().Length > 0) : null;
+                        if (ultima != null) lblEstado.Text = ultima.Replace("[impresora] ", "Impresora: ").Replace("[twain] ", "Escáner TWAIN: ");
+                    }
+                    catch { /* el script está escribiendo */ }
+                }
+                int codigo = p.ExitCode;
+                // Predeterminada para ESTE usuario (el script corre como administrador, que puede ser otra cuenta).
+                bool predeterminada = false;
+                try
+                {
+                    using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows NT\CurrentVersion\Windows"))
+                        k.SetValue("LegacyDefaultPrinterMode", 1, RegistryValueKind.DWord);
+                    predeterminada = SetDefaultPrinter(Impresora);
+                }
+                catch { }
+                string texto = File.Exists(log) ? File.ReadAllText(log) : "";
+                try { File.Copy(log, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Instalacion_Impresora_CoWorking.log"), true); } catch { }
+                if ((codigo & 1) != 0)
+                    return "⚠ La impresora no se pudo instalar: " + (texto.Split('\n').LastOrDefault(l => l.Contains("ERROR"))?.Trim() ?? $"código {codigo}");
+                return $"✔ «{Impresora}» instalada" + (predeterminada ? " y predeterminada." : " (no se pudo dejar predeterminada).")
+                       + ((codigo & 2) != 0 ? " ⚠ El driver TWAIN falló." : "");
+            }
+        }
+        catch (Exception ex) { return "⚠ La impresora no se pudo instalar: " + ex.Message; }
+        finally
+        {
+            barra.Style = ProgressBarStyle.Continuous;
+            try { Directory.Delete(carpeta, true); } catch { }
+        }
+    }
+#endif
 
     private void Terminar()
     {

@@ -20,3 +20,6 @@ dist/
 Instalador/paquete.zip
 *.user
 *.exe
+
+obj_oficina/
+Instalador/impresora.zip

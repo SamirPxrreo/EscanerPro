@@ -37,6 +37,11 @@ Léelo entero antes de tocar código. Resume la arquitectura, las decisiones y l
 - Crea accesos directos y la entrada de «Aplicaciones» (HKCU Uninstall), con `Desinstalar.cmd`.
 - Con `/actualizar` espera a que EscanerPro se cierre, instala sin preguntas y la vuelve a abrir.
 
+**Instalador combinado de la oficina** (`Instalar_Oficina_CoWorking.exe`): mismo proyecto con
+`dotnet publish Instalador -c Release -p:Oficina=true -p:BaseIntermediateOutputPath=obj_oficina\`.
+- Define `OFICINA` y embebe `Instalador/impresora.zip` (no está en git): drivers Ricoh + `instalar_impresora.ps1`, `instalar_twain.ps1`, `instalar_admin.ps1` de la carpeta local `Instalador_Impresora_CoWorking`.
+- Ejecuta `instalar_admin.ps1` elevado (UAC), que reutiliza driver e impresora si ya existen, y luego deja «Impresora CoWorking» predeterminada para el usuario actual (`SetDefaultPrinter` + `LegacyDefaultPrinterMode=1`).
+
 ## Conceptos clave
 
 - **Páginas** = `List<ProcessedImage> _paginas` en `VentanaPrincipal`.

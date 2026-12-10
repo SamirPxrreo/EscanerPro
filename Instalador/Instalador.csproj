@@ -19,7 +19,17 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <DebugType>none</DebugType>
   </PropertyGroup>
+  <!-- Instalador combinado de la oficina: dotnet publish -p:Oficina=true (lleva además impresora.zip). -->
+  <PropertyGroup Condition="'$(Oficina)'=='true'">
+    <AssemblyName>Instalar_Oficina_CoWorking</AssemblyName>
+    <DefineConstants>$(DefineConstants);OFICINA</DefineConstants>
+    <Description>Instalador de EscanerPro + Impresora CoWorking</Description>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Oficina)'=='true'">
+    <EmbeddedResource Include="impresora.zip" LogicalName="impresora.zip" />
+  </ItemGroup>
   <ItemGroup>
+    <Compile Remove="obj\**;obj_oficina\**;salida*\**" />
     <EmbeddedResource Include="paquete.zip" LogicalName="paquete.zip" />
     <EmbeddedResource Include="..\EscanerPro\EscanerPro.ico" LogicalName="icono.ico" />
   </ItemGroup>
