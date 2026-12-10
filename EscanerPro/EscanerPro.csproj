@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Product>EscanerPro</Product>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>EscanerPro.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>es;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="LICENCIAS-TERCEROS.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="tessdata\*.traineddata" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Remove="publicar*\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAPS2.Images.Gdi" Version="1.6.1" />
+    <PackageReference Include="NAPS2.Pdfium.Binaries" Version="1.3.0" />
+    <PackageReference Include="NAPS2.Sdk" Version="1.6.1" />
+    <PackageReference Include="NAPS2.Sdk.Worker.Win32" Version="1.6.1" />
+    <PackageReference Include="NAPS2.Tesseract.Binaries" Version="1.5.0" />
+  </ItemGroup>
+
+</Project>

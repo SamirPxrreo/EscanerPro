@@ -1,0 +1,22 @@
+# Solo se versiona lo del proyecto EscanerPro; el resto de esta carpeta es material local.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/AGENTS.md
+!/CLAUDE.md
+!/publicar.ps1
+!/docs/
+!/EscanerPro/
+!/Instalador/
+
+# Compilados y generados
+bin/
+obj/
+publicar/
+publicar_nuevo/
+salida/
+dist/
+Instalador/paquete.zip
+*.user
+*.exe

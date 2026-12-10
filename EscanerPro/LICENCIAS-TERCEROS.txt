@@ -1,0 +1,25 @@
+EscanerPro es gratuito. Utiliza los siguientes componentes de terceros:
+
+NAPS2.Sdk, NAPS2.Images, NAPS2.Images.Gdi, NAPS2.Sdk.Worker.Win32, NAPS2.Internals,
+NAPS2.Escl, NAPS2.Mdns, NAPS2.Wia, NAPS2.NTwain, NAPS2.PdfSharp
+  Copyright (C) Ben Olden-Cooligan y colaboradores
+  Licencia: GNU Lesser General Public License, versión 2.1 o posterior
+  (NAPS2.NTwain y NAPS2.PdfSharp derivan de proyectos con licencia MIT)
+  Código fuente: https://github.com/cyanfish/naps2
+  Texto de la LGPL: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+  Estas bibliotecas se distribuyen como archivos DLL separados; puede reemplazarlas
+  por versiones modificadas compatibles.
+
+Tesseract OCR (tesseract.exe, vía NAPS2.Tesseract.Binaries)
+  Copyright (C) Google y colaboradores de Tesseract
+  Licencia: Apache License 2.0 — https://github.com/tesseract-ocr/tesseract
+
+Datos de idioma de Tesseract (tessdata\spa.traineddata, tessdata\eng.traineddata, de tessdata_fast)
+  Licencia: Apache License 2.0 — https://github.com/tesseract-ocr/tessdata_fast
+
+ZXing.Net (lectura de códigos de barras y QR)
+  Licencia: Apache License 2.0 — https://github.com/micjahn/ZXing.Net
+
+.NET Runtime y Windows Forms
+  Copyright (C) .NET Foundation y colaboradores
+  Licencia: MIT
