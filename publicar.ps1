@@ -11,7 +11,7 @@ param(
     [string]$Notas = "",
     [switch]$Subir
 )
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'   # los mensajes de git por stderr no son errores; se revisa $LASTEXITCODE
 $raiz = $PSScriptRoot
 $app = Join-Path $raiz 'EscanerPro'
 $ins = Join-Path $raiz 'Instalador'
@@ -50,6 +50,7 @@ if ($Subir) {
         git diff --cached --quiet
         if ($LASTEXITCODE) { git commit -m "Versión $Version" }
         git push
+        if ($LASTEXITCODE) { throw "No se pudo subir a GitHub (git push)." }
         if (-not $Notas) { $Notas = "EscanerPro $Version" }
         gh release create "v$Version" $exe --title "EscanerPro $Version" --notes $Notas
         if ($LASTEXITCODE) { throw "No se pudo crear la release (¿ya existe v$Version?)." }
