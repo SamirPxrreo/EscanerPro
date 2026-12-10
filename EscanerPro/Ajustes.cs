@@ -16,8 +16,12 @@ public class Ajustes
     public int Tamano { get; set; } = 0;       // 0 Carta, 1 Oficio, 2 A4
     public int Formato { get; set; } = 0;      // FormatoSalida
     public int CalidadJpg { get; set; } = 85;
-    public string Carpeta { get; set; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Escaneos");
+    /// <summary>Carpeta predeterminada de guardado: Documentos\Escáner Pro.</summary>
+    public static string CarpetaPredeterminada =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Escáner Pro");
+    public string Carpeta { get; set; } = CarpetaPredeterminada;
+    /// <summary>Versión 1.0.1: la carpeta pasa a ser Documentos\Escáner Pro una vez para todos.</summary>
+    public bool CarpetaMigrada { get; set; }
     public string NombreBase { get; set; } = "Escaneo_{fecha}";
     public bool AbrirCarpeta { get; set; } = true;
     public bool MostrarDriver { get; set; }
@@ -40,10 +44,18 @@ public class Ajustes
         try
         {
             if (File.Exists(Archivo))
-                return JsonSerializer.Deserialize<Ajustes>(File.ReadAllText(Archivo)) ?? new Ajustes();
+            {
+                var aj = JsonSerializer.Deserialize<Ajustes>(File.ReadAllText(Archivo)) ?? new Ajustes();
+                if (!aj.CarpetaMigrada || string.IsNullOrWhiteSpace(aj.Carpeta))
+                {
+                    aj.Carpeta = CarpetaPredeterminada;
+                    aj.CarpetaMigrada = true;
+                }
+                return aj;
+            }
         }
         catch { /* archivo dañado: usar valores por defecto */ }
-        return new Ajustes();
+        return new Ajustes { CarpetaMigrada = true };
     }
 
     public void Guardar()

@@ -118,19 +118,21 @@ public sealed class Escritorio : UserControl
 
     // ───────────────────────── Árbol de carpetas ─────────────────────────
 
-    /// <summary>Muestra el árbol con la carpeta de escaneos y Documentos, y abre <paramref name="carpeta"/>.</summary>
+    /// <summary>
+    /// Muestra solo la carpeta de guardado (y sus subcarpetas): la que se eligió en «Configuración»
+    /// (por defecto Documentos\Escáner Pro). No se navega fuera de ella.
+    /// </summary>
     public void Iniciar(string carpeta, string? seleccionar = null)
     {
+        try { Directory.CreateDirectory(carpeta); } catch { }
         arbol.BeginUpdate();
         arbol.Nodes.Clear();
-        var documentos = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        var raices = new List<string>();
-        var raizEscaneos = Directory.Exists(carpeta) ? carpeta : null;
-        if (raizEscaneos != null && !EstaDentro(raizEscaneos, documentos)) raices.Add(raizEscaneos);
-        raices.Add(documentos);
-        raices.Add(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
-        foreach (var r in raices.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase))
-            arbol.Nodes.Add(NuevoNodo(r, r == documentos ? "Documentos" : r.EndsWith("Desktop", StringComparison.OrdinalIgnoreCase) || r.EndsWith("Escritorio", StringComparison.OrdinalIgnoreCase) ? "Escritorio de Windows" : Path.GetFileName(r)));
+        if (Directory.Exists(carpeta))
+        {
+            var raiz = NuevoNodo(carpeta, Path.GetFileName(carpeta.TrimEnd('\\')));
+            arbol.Nodes.Add(raiz);
+            raiz.Expand();
+        }
         arbol.EndUpdate();
         IrACarpeta(carpeta, seleccionar);
     }

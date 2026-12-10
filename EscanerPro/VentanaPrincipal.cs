@@ -67,6 +67,7 @@ public sealed class VentanaPrincipal : Form
     private readonly Button btnCarpeta = new BotonModerno { Icono = Iconos.AbrirCarpeta, AccessibleName = "Elegir carpeta", Size = new Size(36, 32), MinimumSize = new Size(36, 32) };
     private readonly TextBox txtNombre = new() { Dock = DockStyle.Fill };
     private readonly CheckBox chkAbrir = Check("Abrir la carpeta al guardar");
+    private readonly Label lblCarpeta = new() { AutoSize = true, AutoEllipsis = false, Font = Tema.Pequena, ForeColor = Tema.TextoSecundario, Margin = new Padding(0, 7, 0, 0), MaximumSize = new Size(190, 0) };
     // ── PDF
     private readonly CheckBox chkPdfA = Check("PDF/A (para archivo a largo plazo)");
     private readonly TextBox txtContrasena = new() { Dock = DockStyle.Fill, UseSystemPasswordChar = true, PlaceholderText = "Opcional" };
@@ -83,6 +84,7 @@ public sealed class VentanaPrincipal : Form
     private readonly Button btnLimpiar = Boton("Limpiar todo");
     private readonly BotonModerno btnAbrir = Boton("Abrir PDF o imagen…", Iconos.Abrir);
     private readonly Button btnVolver = Boton("Escritorio", Iconos.Atras);
+    private readonly BotonModerno btnConfiguracion = Boton("Configuración", Iconos.Ajustes);
     private readonly Button btnGuardarComo = Boton("Guardar copia", Iconos.GuardarComo);
     private readonly Button btnAbrirDoc = Boton("Abrir", Iconos.Documento);
     private readonly Button btnNuevaCarpeta = Boton("Nueva carpeta", Iconos.NuevaCarpeta);
@@ -185,7 +187,7 @@ public sealed class VentanaPrincipal : Form
         Shown += (_, _) => AparecerSuave();
         Shown += async (_, _) =>
         {
-            escritorio.Iniciar(txtCarpeta.Text.Trim());
+            escritorio.Iniciar(CarpetaGuardado);
             await BuscarDispositivos();
             await Task.Delay(1500);
             await BuscarActualizacion();
@@ -216,7 +218,7 @@ public sealed class VentanaPrincipal : Form
             _soloDocumento[2], btnDeshacer, btnEliminar,
             // Solo en el escritorio:
             btnAbrirDoc, btnNuevaCarpeta, btnBorrarDoc, btnExplorador,
-            _soloDocumento[3], btnAbrir,
+            _soloDocumento[3], btnAbrir, btnConfiguracion,
         });
         btnVolver.Font = Tema.Semibold;
         ((BotonModerno)btnEliminar).ColorIcono = Tema.Peligro;
@@ -226,6 +228,7 @@ public sealed class VentanaPrincipal : Form
         ayuda.SetToolTip(btnRotar180, "Girar 180° las páginas seleccionadas.");
         ayuda.SetToolTip(btnDeshacer, "Deshacer el último cambio (Ctrl+Z).");
         ayuda.SetToolTip(btnVolver, "Cerrar el documento y volver al escritorio de documentos.");
+        ayuda.SetToolTip(btnConfiguracion, "Carpeta donde se guardan los escaneos y actualizaciones.");
         return p;
     }
 
@@ -287,7 +290,8 @@ public sealed class VentanaPrincipal : Form
         Fila(t5, "Formato", cmbFormato);
         Fila(t5, "Calidad JPG", Par(trkCalidad, lblCalidad, 50));
         Fila(t5, "Separar", cmbSeparar);
-        Fila(t5, "Carpeta", Par(new CampoTexto(txtCarpeta), btnCarpeta));
+        Fila(t5, "Carpeta", lblCarpeta);
+        FilaCompleta(t5, Nota("Para cambiar la carpeta: botón «Configuración» arriba."));
         Fila(t5, "Nombre", new CampoTexto(txtNombre));
         FilaCompleta(t5, Nota("Usa {fecha} y {hora} en el nombre."));
         FilaCompleta(t5, chkAbrir);
@@ -352,7 +356,7 @@ public sealed class VentanaPrincipal : Form
         var cts = _ctsVista = new CancellationTokenSource();
         int version = _version;
         PurgarCacheVista();
-        if (_paginas.Count == 0) { visor.Mostrar(null, "", true); return; }
+        if (_paginas.Count == 0) { visor.Mostrar(null, "", true, TextoVacio); return; }
         await MostrarPagina(_paginaVista, volverArriba: false);
 
         // El OCR se prepara en segundo plano (sin mostrarse) para que «Guardar» sea inmediato.
@@ -386,7 +390,7 @@ public sealed class VentanaPrincipal : Form
 
     private async Task MostrarPagina(int indice, bool volverArriba)
     {
-        if (_paginas.Count == 0) { visor.Mostrar(null, "", true); return; }
+        if (_paginas.Count == 0) { visor.Mostrar(null, "", true, TextoVacio); return; }
         indice = Math.Clamp(indice, 0, _paginas.Count - 1);
         bool otra = indice != _paginaVista;
         _paginaVista = indice;
@@ -898,7 +902,7 @@ public sealed class VentanaPrincipal : Form
             Title = "Abrir PDF o imágenes",
             Filter = "PDF e imágenes|*.pdf;*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.bmp|Todos los archivos|*.*",
             Multiselect = !_enEscritorio,
-            InitialDirectory = escritorio.Carpeta,
+            InitialDirectory = Directory.Exists(txtCarpeta.Text) ? txtCarpeta.Text : null,
         };
         if (d.ShowDialog(this) != DialogResult.OK) return;
         if (_enEscritorio) { await AbrirDocumento(d.FileName); return; }
@@ -992,6 +996,22 @@ public sealed class VentanaPrincipal : Form
         if (si != _enEscritorio) Transicion.Ejecutar(_area, () => CambiarVista(si), si ? -1 : 1);
         else CambiarVista(si);
     }
+
+    /// <summary>Carpeta de guardado elegida en «Configuración» (por defecto Documentos\Escáner Pro).</summary>
+    private string CarpetaGuardado => string.IsNullOrWhiteSpace(txtCarpeta.Text) ? Ajustes.CarpetaPredeterminada : txtCarpeta.Text.Trim();
+
+    /// <summary>Dónde guardar: la subcarpeta abierta en el escritorio si está dentro de la de guardado; si no, la de guardado.</summary>
+    private string CarpetaDestino()
+    {
+        var raiz = Path.GetFullPath(CarpetaGuardado).TrimEnd('\\') + "\\";
+        var actual = escritorio.Carpeta;
+        return !string.IsNullOrEmpty(actual) && (Path.GetFullPath(actual).TrimEnd('\\') + "\\").StartsWith(raiz, StringComparison.OrdinalIgnoreCase)
+            ? actual : CarpetaGuardado;
+    }
+
+    private string TextoVacio =>
+        "Pulsa «Escanear» para empezar, o abre un PDF o una imagen.\n\nAl pulsar «Guardar», el documento se guarda en:\n" + txtCarpeta.Text.Trim() +
+        "\n\n(Se puede cambiar en «Configuración»)";
 
     private void CambiarVista(bool si)
     {
@@ -1163,12 +1183,19 @@ public sealed class VentanaPrincipal : Form
     // ───────────────────────── Actualizaciones (GitHub) ─────────────────────────
 
     /// <summary>Al abrir: si en GitHub hay una versión más nueva, se ofrece instalarla.</summary>
-    private async Task BuscarActualizacion()
+    private async Task BuscarActualizacion(bool manual = false)
     {
         Actualizador.Novedad? n;
+        if (manual) Estado("Buscando actualizaciones…");
         try { n = await Actualizador.Buscar(); }
-        catch (Exception ex) { Registro.Escribir("Buscar actualización: " + ex.Message); return; }   // sin internet: nada
-        if (n == null || n.Numero.ToString() == _aj.VersionOmitida || IsDisposed) return;
+        catch (Exception ex)
+        {
+            Registro.Escribir("Buscar actualización: " + ex.Message);   // sin internet: al abrir, nada
+            if (manual) Aviso("No se pudo consultar GitHub. Revisa la conexión a internet.\n\n" + ex.Message);
+            return;
+        }
+        if (manual && n == null) { Estado("Ya tienes la última versión."); Notificar("Sin actualizaciones", $"Tienes la última versión ({Actualizador.VersionActual}).", TipoAviso.Exito); return; }
+        if (n == null || (!manual && n.Numero.ToString() == _aj.VersionOmitida) || IsDisposed) return;
         Registro.Escribir($"Hay una versión nueva: {n.Numero} (instalada {Actualizador.VersionActual}).");
         Notificar($"Nueva versión {n.Numero} disponible", "EscanerPro se puede actualizar.", TipoAviso.Info);
         var notas = n.Notas.Length > 600 ? n.Notas[..600] + "…" : n.Notas;
@@ -1392,7 +1419,6 @@ public sealed class VentanaPrincipal : Form
         btnBorrarDoc.Click += (_, _) => escritorio.Eliminar();
         btnExplorador.Click += (_, _) => escritorio.MostrarEnExplorador();
         escritorio.AbrirDocumento += async ruta => await AbrirDocumento(ruta);
-        escritorio.CarpetaCambiada += c => txtCarpeta.Text = c;
         escritorio.SeleccionCambiada += ActualizarBotones;
         escritorio.Mensaje += Estado;
         escritorio.RenombradoArchivo += (viejo, nuevo) =>
@@ -1445,10 +1471,28 @@ public sealed class VentanaPrincipal : Form
             if (d.ShowDialog(this) == DialogResult.OK)
             {
                 txtCarpeta.Text = d.SelectedPath;
-                escritorio.Iniciar(d.SelectedPath);
             }
         };
+        txtCarpeta.TextChanged += (_, _) => lblCarpeta.Text = txtCarpeta.Text;
+        lblCarpeta.Text = txtCarpeta.Text;
+        btnConfiguracion.Click += async (_, _) => await AbrirConfiguracion();
         FormClosing += AlCerrar;
+    }
+
+    /// <summary>Ventana «Configuración»: carpeta de guardado y actualizaciones.</summary>
+    private async Task AbrirConfiguracion()
+    {
+        using var f = new VentanaConfiguracion(txtCarpeta.Text.Trim());
+        if (f.ShowDialog(this) != DialogResult.OK) return;
+        if (!string.IsNullOrWhiteSpace(f.Carpeta) && f.Carpeta != txtCarpeta.Text)
+        {
+            txtCarpeta.Text = f.Carpeta;
+            _aj.Carpeta = f.Carpeta;
+            _aj.Guardar();
+            escritorio.Iniciar(f.Carpeta);
+            Notificar("Carpeta de guardado", f.Carpeta, TipoAviso.Exito);
+        }
+        if (f.BuscarActualizacionPedido) await BuscarActualizacion(manual: true);
     }
 
     /// <summary>Activa o desactiva opciones según las demás.</summary>
@@ -1755,7 +1799,7 @@ public sealed class VentanaPrincipal : Form
         var g = new AjustesGuardado
         {
             Formato = (FormatoSalida)cmbFormato.SelectedIndex,
-            Carpeta = string.IsNullOrWhiteSpace(escritorio.Carpeta) ? txtCarpeta.Text.Trim() : escritorio.Carpeta,
+            Carpeta = CarpetaDestino(),
             NombreBase = Ajustes.ExpandirNombre(txtNombre.Text),
             CalidadJpg = trkCalidad.Value,
             Separar = (Separacion)cmbSeparar.SelectedIndex,
@@ -1908,7 +1952,7 @@ public sealed class VentanaPrincipal : Form
         foreach (var (o, _) in _filtradas.Values) o.Dispose();
         _filtradas.Clear();
         _capas.Clear();
-        visor.Mostrar(null, "", true);
+        visor.Mostrar(null, "", true, TextoVacio);
         foreach (var p in _paginas) p.Dispose();
         _paginas.Clear();
         RedibujarLista();
@@ -2042,7 +2086,7 @@ public sealed class VentanaPrincipal : Form
         btnEscanear.Pulsando = escaneando;
         btnEscanear.Icono = escaneando ? Iconos.Detener : Iconos.Escanear;
         lblPaginas.Text = hay ? $"PÁGINAS · {_paginas.Count}" : "PÁGINAS";
-        encabezado.Subtitulo = _enEscritorio ? "Escritorio de documentos"
+        encabezado.Subtitulo = _enEscritorio ? "Escritorio de documentos · " + Path.GetFileName(CarpetaGuardado.TrimEnd('\\'))
             : $"{(_documentoAbierto != null ? Path.GetFileName(_documentoAbierto) : "Escaneo nuevo")}{(_sinGuardar && hay ? " · sin guardar" : "")}";
         if (!encabezado.Ocupado) ActualizarPildora();
     }

@@ -22,7 +22,8 @@ Léelo entero antes de tocar código. Resume la arquitectura, las decisiones y l
 | `VisorPaginas.cs` | Control propio que dibuja la página (zoom, desplazamiento, cambio de página) y es el **editor**: herramientas, selección/arrastre/manijas, editor de texto en línea, selección de texto OCR, modo «Editar texto», efectos animados (`IniciarEfecto(EfectoVisor.Escaneo/Ocr)`). |
 | `Anotaciones.cs` | Modelo del editor: `Herramienta`, `Anotacion` y subclases (imagen, texto, resaltado, rectángulo, corrector, trazo, `AnotTextoEditado`), `CapaAnotaciones` (una por página, con historial y `Estampar`). |
 | `OcrTexto.cs` | `OcrTexto.Reconocer` → `TextoPagina` (líneas y palabras con cajas normalizadas y estilo estimado: tamaño, color, fondo, negrita, Arial/Times). |
-| `Escritorio.cs` | Escritorio de documentos (árbol de carpetas + cuadrícula de miniaturas; miniaturas de PDF con `Windows.Data.Pdf`). |
+| `Escritorio.cs` | Escritorio de documentos: árbol con **una sola raíz, la carpeta de guardado** (`Ajustes.Carpeta`, por defecto `Documentos\Escáner Pro` = `Ajustes.CarpetaPredeterminada`) + cuadrícula de miniaturas (PDF con `Windows.Data.Pdf`). No navega fuera de esa carpeta. |
+| `Configuracion.cs` | Ventana «Configuración»: cambiar/restablecer la carpeta de guardado, abrirla, buscar actualizaciones. |
 | `Tema.cs` | Paleta, fuentes, radios, `Iconos` (glifos de Segoe Fluent Icons / MDL2). |
 | `Controles.cs` | Controles propios y animación: `Animador` (un solo Timer para todo), `Animacion`, `Bucle`, `BotonModerno`, `CasillaModerna`, `CampoTexto`, `EstiloCombo`, `PanelTarjeta`, `BarraProgresoAnimada`, `BarraEstadoModerna`, `Encabezado`, `Notificacion` (toasts), `Transicion`. |
 | `Logo.cs` | Logo dibujado por código y generación del `.ico`. |
@@ -60,6 +61,10 @@ Léelo entero antes de tocar código. Resume la arquitectura, las decisiones y l
   - Cada `ScanDevice` lleva su `Driver`: con «Red (todas)» se mezclan eSCL y WIA en una lista.
 - **Visor**: caché de bitmaps por página (`_cacheVista`, ~30) y prelectura de vecinas.
   - El render reintenta si GDI+ dice «Bitmap region is already locked» (la misma imagen usada por otra tarea).
+
+- **Guardar**: `GuardarPaginas` escribe sin diálogo en `CarpetaDestino()` (subcarpeta abierta en el escritorio
+  si está dentro de la de guardado; si no, la de guardado). `Ajustes.CarpetaMigrada` fuerza una vez la carpeta
+  nueva a quienes venían de versiones anteriores.
 
 ## Trampas conocidas (ya pasaron)
 

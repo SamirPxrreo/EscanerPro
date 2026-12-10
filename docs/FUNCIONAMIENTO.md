@@ -2,8 +2,8 @@
 
 ## Pantallas
 
-1. **Escritorio de documentos** (al abrir): carpetas a la izquierda y documentos con la miniatura de su primera
-   página a la derecha. Doble clic abre un documento. Clic derecho sobre un documento: abrir, cambiar nombre (F2),
+1. **Escritorio de documentos** (al abrir): muestra **solo la carpeta de guardado** (por defecto
+   `Documentos\Escáner Pro`) y sus subcarpetas, con la miniatura de la primera página de cada documento. Doble clic abre un documento. Clic derecho sobre un documento: abrir, cambiar nombre (F2),
    duplicar, eliminar (a la papelera), ver en el Explorador.
 2. **Documento**: miniaturas de las páginas en el centro y la página grande a la derecha, con la barra del editor
    encima. «Escritorio» vuelve atrás.
@@ -93,6 +93,11 @@ Ctrl+Z deshace.
 
 ## Guardar
 
+Al pulsar **Guardar**, el documento se guarda automáticamente, sin preguntar, en la carpeta de guardado:
+`Documentos\Escáner Pro` (o la subcarpeta abierta en el escritorio). Para elegir otra carpeta: botón
+**Configuración** → «Cambiar carpeta…» («Usar la predeterminada» vuelve a `Documentos\Escáner Pro`). El escritorio
+pasa a mostrar la carpeta nueva.
+
 Tarjeta **Guardar como**:
 - formato (PDF único, PDF por página, JPG, PNG);
 - separar por hoja en blanco o código de barras;
@@ -103,7 +108,7 @@ Tarjeta **Guardar como**:
 
 ## Actualizaciones
 
-Al abrir, EscanerPro consulta https://github.com/SamirPxrreo/EscanerPro/releases. Si hay una versión más nueva,
+También se puede buscar a mano: **Configuración** → «Buscar actualizaciones ahora». Al abrir, EscanerPro consulta https://github.com/SamirPxrreo/EscanerPro/releases. Si hay una versión más nueva,
 pregunta:
 - **Sí**: la descarga, se cierra, se actualiza y se vuelve a abrir.
 - **No**: avisará la próxima vez.
