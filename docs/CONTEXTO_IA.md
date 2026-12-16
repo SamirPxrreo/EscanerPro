@@ -40,7 +40,7 @@ Léelo entero antes de tocar código. Resume la arquitectura, las decisiones y l
 **Instalador combinado de la oficina** (`Instalar_Oficina_CoWorking.exe`): mismo proyecto con
 `dotnet publish Instalador -c Release -p:Oficina=true -p:BaseIntermediateOutputPath=obj_oficina\`.
 - Define `OFICINA` y embebe `Instalador/impresora.zip` (no está en git): drivers Ricoh + `instalar_impresora.ps1`, `instalar_twain.ps1`, `instalar_admin.ps1` de la carpeta local `Instalador_Impresora_CoWorking`.
-- Ejecuta `instalar_admin.ps1` elevado (UAC), que reutiliza driver e impresora si ya existen, y luego deja «Impresora CoWorking» predeterminada para el usuario actual (`SetDefaultPrinter` + `LegacyDefaultPrinterMode=1`).
+- Ejecuta `instalar_admin.ps1` elevado (UAC). Instala el driver clásico **RICOH M 320F PCL 6 1.02 (v3, `driver\GXE6T.INF`, de z05019L16.exe)**: el V4 «PCL6 V4 Driver for Universal Print» imprimía 1 sola copia aunque se pidieran varias, así que sus colas pasan al v3 y el V4 se quita (también sus paquetes r4600.inf). Reutiliza driver e impresora si ya existen, y luego deja «Impresora CoWorking» predeterminada para el usuario actual (`SetDefaultPrinter` + `LegacyDefaultPrinterMode=1`).
 
 ## Conceptos clave
 
