@@ -10,6 +10,8 @@ public class Ajustes
     public int FiltroEscaneo { get; set; }
     /// <summary>Versión nueva que el usuario decidió no instalar (no se vuelve a ofrecer).</summary>
     public string? VersionOmitida { get; set; }
+    /// <summary>El usuario pidió no volver a ofrecer el cambio del driver de impresión V4.</summary>
+    public bool DriverV4Omitido { get; set; }
     public int Origen { get; set; } = 1;       // 0 Vidrio, 1 Alimentador, 2 Dúplex
     public int Color { get; set; } = 0;        // 0 Color, 1 Grises, 2 B/N
     public int Dpi { get; set; } = 300;

@@ -191,6 +191,7 @@ public sealed class VentanaPrincipal : Form
             await BuscarDispositivos();
             await Task.Delay(1500);
             await BuscarActualizacion();
+            if (!IsDisposed && Visible) await RevisarDriverImpresion();
         };
     }
 
@@ -1236,6 +1237,48 @@ public sealed class VentanaPrincipal : Form
         Close();   // si hay un documento sin guardar, AlCerrar pregunta como siempre
     }
 
+    // ───────────────────────── Driver de impresión Ricoh (V4 → v3) ─────────────────────────
+
+    /// <summary>
+    /// Si alguna impresora usa el driver V4 de Ricoh (imprime 1 sola copia aunque se pidan varias), ofrece
+    /// cambiarla al driver clásico oficial «RICOH M 320F PCL 6».
+    /// </summary>
+    private async Task RevisarDriverImpresion(bool manual = false)
+    {
+        var conV4 = DriverImpresion.ImpresorasConV4();
+        if (conV4.Count == 0)
+        {
+            if (manual) Notificar("Driver de impresión", "No hay impresoras con el driver V4.", TipoAviso.Exito);
+            return;
+        }
+        if (_aj.DriverV4Omitido && !manual) return;
+        Registro.Escribir("Impresoras con driver V4: " + string.Join(", ", conV4));
+        var r = MessageBox.Show(this,
+            $"Estas impresoras usan el driver «{DriverImpresion.DriverV4}», que imprime UNA sola copia aunque pidas varias:\n\n" +
+            string.Join("\n", conV4.Select(n => "   • " + n)) +
+            $"\n\n¿Cambiarlas ahora al driver oficial «{DriverImpresion.DriverNuevo}»?\n" +
+            "Se descarga de la página de Ricoh (21 MB) y Windows pedirá permiso de administrador. Mientras tanto no imprimas.\n\n" +
+            "Sí = cambiar ahora · No = después · Cancelar = no volver a preguntar",
+            "Actualizar driver de impresión", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Information);
+        if (r == DialogResult.Cancel) { _aj.DriverV4Omitido = true; _aj.Guardar(); return; }
+        if (r != DialogResult.Yes) return;
+
+        Ocupado(true, "Actualizando el driver de impresión…");
+        try
+        {
+            var (ok, mensaje) = await DriverImpresion.Actualizar(new Progress<string>(Estado), CancellationToken.None);
+            Estado(mensaje.Split('\n')[0]);
+            if (ok) Notificar("Driver de impresión", "Actualizado: ya imprime varias copias.", TipoAviso.Exito);
+            MessageBox.Show(this, mensaje, "Driver de impresión", MessageBoxButtons.OK, ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+        }
+        catch (Exception ex)
+        {
+            Registro.Escribir("Actualizar driver: " + ex);
+            Aviso("No se pudo actualizar el driver de impresión:\n\n" + ex.Message);
+        }
+        finally { Ocupado(false); }
+    }
+
     // ───────────────────────── Filtros prestablecidos ─────────────────────────
 
     /// <summary>Panel con una miniatura de la página por cada filtro; clic = aplicarlo.</summary>
@@ -1493,6 +1536,7 @@ public sealed class VentanaPrincipal : Form
             Notificar("Carpeta de guardado", f.Carpeta, TipoAviso.Exito);
         }
         if (f.BuscarActualizacionPedido) await BuscarActualizacion(manual: true);
+        if (f.DriverPedido) await RevisarDriverImpresion(manual: true);
     }
 
     /// <summary>Activa o desactiva opciones según las demás.</summary>
