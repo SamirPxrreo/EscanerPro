@@ -9,7 +9,6 @@ public sealed class VentanaConfiguracion : Form
     private readonly Label txtCarpeta = new() { Dock = DockStyle.Fill, Font = Tema.Semibold, BackColor = Tema.Superficie, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 8, 0), AutoEllipsis = true };
     public string Carpeta => txtCarpeta.Text;
     public bool BuscarActualizacionPedido { get; private set; }
-    public bool DriverPedido { get; private set; }
 
     public VentanaConfiguracion(string carpetaActual)
     {
@@ -22,7 +21,7 @@ public sealed class VentanaConfiguracion : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(640, 380);
+        ClientSize = new Size(640, 340);
         Padding = new Padding(20);
         txtCarpeta.Text = carpetaActual;
 
@@ -51,10 +50,7 @@ public sealed class VentanaConfiguracion : Form
         tabla.Controls.Add(Titulo("Actualizaciones"));
         tabla.Controls.Add(Nota($"Versión instalada: {Actualizador.VersionActual}. Al abrir, EscanerPro revisa si hay una versión nueva."));
         var btnBuscar = Boton("Buscar actualizaciones ahora", Iconos.Actualizar);
-        var filaAct = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-        var btnDriver = Boton("Revisar driver de impresión", Iconos.Ajustes);
-        filaAct.Controls.AddRange(new Control[] { btnBuscar, btnDriver });
-        tabla.Controls.Add(filaAct);
+        tabla.Controls.Add(btnBuscar);
 
         var pie = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true };
         var btnAceptar = Boton("Aceptar", Iconos.Ok, primario: true);
@@ -85,6 +81,5 @@ public sealed class VentanaConfiguracion : Form
             catch (Exception ex) { MessageBox.Show(this, "No se pudo abrir la carpeta:\n\n" + ex.Message, "EscanerPro", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         };
         btnBuscar.Click += (_, _) => { BuscarActualizacionPedido = true; DialogResult = DialogResult.OK; };
-        btnDriver.Click += (_, _) => { DriverPedido = true; DialogResult = DialogResult.OK; };
     }
 }

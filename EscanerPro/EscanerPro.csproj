@@ -8,13 +8,12 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Product>EscanerPro</Product>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <ApplicationIcon>EscanerPro.ico</ApplicationIcon>
     <SatelliteResourceLanguages>es;en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="actualizar_driver.ps1" LogicalName="actualizar_driver.ps1" />
     <None Include="LICENCIAS-TERCEROS.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="tessdata\*.traineddata" CopyToOutputDirectory="PreserveNewest" />
     <Compile Remove="publicar*\**" />
